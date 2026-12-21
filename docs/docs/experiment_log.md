@@ -112,7 +112,6 @@ Both runs also emitted a convergence warning after reaching `max_iter=1000`.
 
 ## Observations
 
-<!-- Add your interpretation and observations here. -->
 - After using 'balanced', the logistic regression model focused more on the minority    
   class, thus the precision is much lower, only at 5%, and so is the F1 score. 
 - This is fine, since we are still using the PR-AUC as our primary metric. ROC is   
@@ -123,15 +122,146 @@ Both runs also emitted a convergence warning after reaching `max_iter=1000`.
 
 ## Next Steps
 
-1. Add feature scaling and rerun the unweighted and balanced models with the same
-   train/validation split and random seed; confirm whether scaling resolves the
-   convergence warning.
-2. Inspect the balanced model's precision-recall curve and evaluate several
-   decision thresholds. Record precision, recall, F1, and the confusion matrix
-   to identify a more useful false-positive/recall trade-off than the current
-   threshold of `0.5`.
-3. If threshold tuning does not provide a suitable trade-off, test intermediate
-   class weights and compare their PR AUC and threshold-dependent metrics on the
-   same validation split.
+1. Use the scaled balanced model from Experiment 003 to inspect the
+   precision-recall curve and evaluate alternative decision thresholds.
+2. Record precision, recall, F1, and the confusion matrix at candidate
+   thresholds to identify a more useful false-positive/recall trade-off.
+
+# Experiment 003 — Scaled Class-Weighted Logistic Regression
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-22 |
+| Status | Completed |
+| Owner | Horace Lai |
+| Baseline model | Logistic Regression with balanced class weights |
+| Random seed | 67 |
+
+## Objective
+
+Resolve the convergence warning from Experiment 002 by scaling the features,
+while keeping the model and validation threshold unchanged.
+
+## Hypothesis
+
+Applying robust feature scaling will help logistic regression converge and
+retain the high fraud recall seen with balanced class weights.
+
+## Setup
+
+- **Preprocessing:** `RobustScaler`; fit on training features and applied to validation features
+- **Model:** `LogisticRegression(max_iter=1000, class_weight="balanced", random_state=67)`
+- **Primary metric:** Precision-recall AUC
+- **Secondary metrics:** ROC AUC, recall, precision, F1 score
+- **Threshold:** `0.5`
+
+## Results
+
+| Metric | Score |
+|---|---:|
+| Precision-recall AUC | 0.6989 |
+| ROC AUC | 0.9764 |
+| Precision | 0.0707 |
+| Recall | 0.8673 |
+| F1 | 0.1308 |
+
+## Comparison with Experiment 002
+
+| Metric | Experiment 002 | Experiment 003 | Change |
+|---|---:|---:|---:|
+| Precision-recall AUC | 0.7010 | 0.6989 | -0.0021 |
+| ROC AUC | 0.9753 | **0.9764** | **+0.0011** |
+| Precision | 0.0596 | **0.0707** | **+0.0111** |
+| Recall | 0.8673 | 0.8673 | 0.0000 |
+| F1 | 0.1115 | **0.1308** | **+0.0193** |
+
+**Convergence:** The scaled run completed without the convergence warning
+reported in Experiment 002. Recall was unchanged; precision and F1 increased,
+while PR AUC decreased slightly.
+
+## Observations
+
+- After using RobustScaler(), the model converged successfully, and precision    
+  increased. So time and amount is also very useful for detecting fraud.
+- The current threshold is 0.5 and assumes equal class priors. 
+
+## Next Steps
+
+1. Tune the decision threshold for the scaled, class-weighted model using its
+   validation-set precision-recall curve.
+2. Compare candidate thresholds using precision, recall, F1, and the confusion
+   matrix; select a threshold based on the acceptable false-positive/recall
+   trade-off.
+
+# Experiment 004 — Baseline Logistic Regression with F2 Threshold Tuning
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-22 |
+| Status | Completed |
+| Owner | Horace Lai |
+| Base model | Experiment 001: unscaled, unweighted Logistic Regression |
+| Threshold objective | Maximize F2 to prioritize recall |
+| Random seed | 67 |
+
+## Objective
+
+Tune the decision threshold for the original baseline model, focusing on
+catching more fraud cases while tracking the associated false positives.
+
+## Hypothesis
+
+Selecting the threshold that maximizes F2 will favor recall over precision,
+because F2 weights recall more heavily, and should provide a more suitable
+operating point than the default threshold of `0.5`.
+
+## Setup
+
+- **Preprocessing and model:** Same as Experiment 001; `base_lr` is
+  `LogisticRegression(max_iter=1000, random_state=67)` with no feature scaling
+  or class weighting
+- **Probability scores:** `y_val_prob = base_lr.predict_proba(X_val)[:, 1]`
+- **Threshold tuning data:** Validation set
+- **Threshold selection metric:** F2 score (`beta=2`)
+- **Base threshold for comparison:** `0.5`
+
+## Results
+
+| Result | Value |
+|---|---:|
+| F2-maximizing threshold | 0.061325 |
+| Precision-recall AUC | 0.6716 |
+| ROC AUC | 0.9341 |
+| Precision at selected threshold | 0.6698 |
+| Recall at selected threshold | 0.7245 |
+| F2 at selected threshold | 0.7129 |
+| F1 at selected threshold | 0.6961 |
+
+The latest evaluation cell correctly calculates precision, recall, and F1 from
+`tuned_y_val_pred`. PR AUC and ROC AUC match Experiment 001 because changing
+the decision threshold does not change the probability scores.
+
+## Comparison with Experiment 001 at Threshold 0.5
+
+| Metric | Experiment 001 (0.5) | Experiment 004 (0.061325) | Change |
+|---|---:|---:|---:|
+| Precision | 0.8154 | 0.6698 | -0.1456 |
+| Recall | 0.5408 | 0.7245 | +0.1837 |
+| F1 | 0.6503 | 0.6961 | +0.0458 |
+
+The tuned threshold increased recall by **18.37 percentage points**, while
+precision decreased by **14.56 percentage points**. Reporting F2 is optional.
+
+## Observations
+
+- Since ROC and PR AUC are threshold independent, they did not change.
+- Recall increases as expected and precision decreased due to more cases being 
+  classified as frauds.
+
+## Next Steps
+
+1. Train a Random Forest classifier using the same train/validation split.
+2. Record its PR AUC, ROC AUC, precision, recall, F1, and confusion matrix to
+   compare it with the logistic-regression experiments.
 
 
