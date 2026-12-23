@@ -327,4 +327,74 @@ and improve the precision-recall trade-off.
 2. Record its PR AUC, ROC AUC, precision, recall, F1, and confusion matrix to
    compare it with the Random Forest and logistic-regression models.
 
+# Experiment 006 — Class-Weighted XGBoost
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-23 |
+| Status | Completed |
+| Owner | Horace Lai |
+| Model | `XGBClassifier` |
+| Random seed | 67 |
+
+## Objective
+
+Evaluate XGBoost with class-imbalance weighting on the same train/validation
+split, then compare it with the Random Forest and logistic-regression models.
+
+## Hypothesis
+
+Using `scale_pos_weight` to account for the class imbalance will help XGBoost
+detect more fraud cases while maintaining high precision and PR AUC.
+
+## Setup
+
+- **Preprocessing:** None
+- **Model:** `XGBClassifier(n_estimators=100, eval_metric="aucpr", random_state=67)`
+- **Class-imbalance handling:** `scale_pos_weight` set to the number of
+  legitimate training rows divided by the number of fraud training rows
+- **Prediction rule:** `xgb.predict(X_val)` default class prediction
+- **Primary metric:** Precision-recall AUC
+- **Secondary metrics:** ROC AUC, precision, recall, F1 score
+- **Data split:** Same stratified train/validation split as previous experiments
+
+## Results
+
+| Metric | Score |
+|---|---:|
+| Precision-recall AUC | 0.8165 |
+| ROC AUC | 0.9717 |
+| Precision | 0.9259 |
+| Recall | 0.7653 |
+| F1 | 0.8380 |
+
+## Comparison with Experiment 005
+
+| Metric | Experiment 005 | Experiment 006 | Change |
+|---|---:|---:|---:|
+| Precision-recall AUC | 0.8055 | **0.8165** | **+0.0110** |
+| ROC AUC | 0.9218 | **0.9717** | **+0.0499** |
+| Precision | 0.9155 | **0.9259** | **+0.0104** |
+| Recall | 0.6633 | **0.7653** | **+0.1020** |
+| F1 | 0.7692 | **0.8380** | **+0.0688** |
+
+## Observations
+
+- PR AUC is the highest so far at **0.8165**, slightly above the Random Forest
+  result of **0.8055**.
+- Recall improved to **76.53%** from the Random Forest's **66.33%**, but it is
+  still below the **86.73%** recall from Experiments 002 and 003.
+- The model caught **75 of 98** fraud cases and missed **23**, with **6** false
+  positives. Precision remained high at **92.59%**.
+- F1 is **0.8380**, higher than the earlier logged experiments.
+
+## Next Steps
+
+1. Tune XGBoost hyperparameters on the same train/validation split, starting
+   with `n_estimators`, `max_depth`, `learning_rate`, `min_child_weight`,
+   `subsample`, and `colsample_bytree`; keep `scale_pos_weight` based on the
+   training-set class balance.
+2. Compare configurations using PR AUC as the primary metric, while tracking
+   recall, precision, F1, and the confusion matrix.
+
 
