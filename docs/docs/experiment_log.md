@@ -350,7 +350,7 @@ detect more fraud cases while maintaining high precision and PR AUC.
 ## Setup
 
 - **Preprocessing:** None
-- **Model:** `XGBClassifier(n_estimators=100, eval_metric="aucpr", random_state=67)`
+- **Model:** `XGBClassifier(n_estimators=100, eval_metric="aucpr", random_state=67, n_jobs=-1, tree_method="hist")`
 - **Class-imbalance handling:** `scale_pos_weight` set to the number of
   legitimate training rows divided by the number of fraud training rows
 - **Prediction rule:** `xgb.predict(X_val)` default class prediction
@@ -386,7 +386,6 @@ detect more fraud cases while maintaining high precision and PR AUC.
   still below the **86.73%** recall from Experiments 002 and 003.
 - The model caught **75 of 98** fraud cases and missed **23**, with **6** false
   positives. Precision remained high at **92.59%**.
-- F1 is **0.8380**, higher than the earlier logged experiments.
 
 ## Next Steps
 
@@ -396,5 +395,169 @@ detect more fraud cases while maintaining high precision and PR AUC.
    training-set class balance.
 2. Compare configurations using PR AUC as the primary metric, while tracking
    recall, precision, F1, and the confusion matrix.
+
+# Experiment 007 — Final Tuned XGBoost Model
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-23 |
+| Status | Superseded by Experiment 008 (three-way split) |
+| Owner | Horace Lai |
+| Model | `XGBClassifier` selected by `GridSearchCV` |
+| Random seed | 67 |
+| Selection metric | 5-fold cross-validated average precision (PR AUC) |
+
+## Objective
+
+Tune the XGBoost hyperparameters and select the best-performing model as the
+project's final model.
+
+## Hypothesis
+
+Cross-validated tuning of XGBoost will improve fraud detection over the initial
+configuration, while maintaining a useful balance of recall and precision.
+
+## Setup
+
+- **Preprocessing:** None
+- **Validation:** `StratifiedKFold(n_splits=5, shuffle=True, random_state=67)`
+- **Search:** `GridSearchCV`, 144 parameter combinations, scored by
+  `average_precision` (720 total fits)
+- **Selected parameters:**
+  - `n_estimators`: 300
+  - `max_depth`: 5
+  - `learning_rate`: 0.05
+  - `subsample`: 0.8
+  - `colsample_bytree`: 0.8
+  - `scale_pos_weight`: 577.2868
+- **Other model settings:** `eval_metric="aucpr"`, `tree_method="hist"`,
+  `random_state=67`, `n_jobs=-1`
+
+## Results
+
+| Metric | Score |
+|---|---:|
+| Best cross-validation PR AUC | 0.8671 |
+| Validation PR AUC | 0.8027 |
+| Validation ROC AUC | 0.9824 |
+| Validation precision | 0.8791 |
+| Validation recall | 0.8163 |
+| Validation F1 | 0.8466 |
+
+Validation confusion matrix (rows = actual `[legitimate, fraud]`; columns =
+predicted in the same order):
+
+|  | Predicted legitimate | Predicted fraud |
+|---|---:|---:|
+| Actual legitimate | 56,853 | 11 |
+| Actual fraud | 18 | 80 |
+
+## Comparison with Experiment 006
+
+| Metric | Experiment 006 | Experiment 007 | Change |
+|---|---:|---:|---:|
+| Validation PR AUC | 0.8165 | 0.8027 | -0.0138 |
+| Validation ROC AUC | 0.9717 | **0.9824** | **+0.0107** |
+| Validation precision | 0.9259 | 0.8791 | -0.0468 |
+| Validation recall | 0.7653 | **0.8163** | **+0.0510** |
+| Validation F1 | 0.8380 | **0.8466** | **+0.0086** |
+
+## Observations
+
+- The selected model achieved the best 5-fold CV PR AUC of **0.8671**.
+- On the validation set, PR AUC was **0.8027** and recall improved to
+  **81.63%** from Experiment 006's **76.53%**.
+- Precision decreased to **87.91%**, while F1 increased slightly to **0.8466**.
+- These results used the earlier split. The final held-out test evaluation
+  after changing to the three-way split is recorded in Experiment 008; compare
+  the two experiments cautiously because their data partitions differ.
+
+## Next Steps
+
+The final three-way-split evaluation and saved model are recorded in
+Experiment 008. These results are from the earlier split and are retained as
+historical results, not compared directly with Experiment 008.
+
+# Experiment 008 — Final XGBoost Model (Three-Way Split)
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-24 |
+| Status | Final model selected, evaluated, and saved |
+| Owner | Horace Lai |
+| Model | Best `XGBClassifier` from `GridSearchCV` |
+| Random seed | 67 |
+| Prediction rule | `best.predict(X_test)` default threshold |
+| Saved artifact | `models/xgb_final_exp008.pkl` |
+
+## Objective
+
+Select the tuned XGBoost model, evaluate it on a held-out test set, and save
+the final estimator for reproducible use.
+
+## Setup
+
+- **Split:** Stratified 70% train, 15% validation, 15% test
+- **Split sizes:** 199,364 train; 42,721 validation; 42,722 test
+- **Split random state:** 67
+- **Model selection:** 5-fold `StratifiedKFold` cross-validation with
+  `GridSearchCV`, scored by `average_precision`
+- **Best cross-validation PR AUC:** 0.8643
+- **Selected parameters:**
+  - `n_estimators`: 300
+  - `max_depth`: 5
+  - `learning_rate`: 0.05
+  - `subsample`: 0.8
+  - `colsample_bytree`: 0.8
+  - `scale_pos_weight`: 144.6366
+  - `eval_metric`: `"aucpr"`
+  - `tree_method`: `"hist"`
+- **Validation PR AUC:** 0.8738
+- **Saving:** `joblib.dump(best, "../models/xgb_final_exp008.pkl")`
+
+## Validation Results
+
+| Metric | Score |
+|---|---:|
+| PR AUC | 0.8738 |
+| ROC AUC | 0.9883 |
+| Precision | 0.9143 |
+| Recall | 0.8649 |
+| F1 | 0.8889 |
+
+## Final Test Results
+
+| Metric | Score |
+|---|---:|
+| PR AUC | 0.8026 |
+| ROC AUC | 0.9913 |
+| Precision | 0.9298 |
+| Recall | 0.7162 |
+| F1 | 0.8092 |
+| F2 | 0.7507 |
+
+Test confusion matrix (rows = actual `[legitimate, fraud]`; columns =
+predicted in the same order):
+
+|  | Predicted legitimate | Predicted fraud |
+|---|---:|---:|
+| Actual legitimate | 42,644 | 4 |
+| Actual fraud | 21 | 53 |
+
+## Observations
+
+- The final test PR AUC is **0.8026**; the model correctly identified **53 of
+  74** fraud cases and missed **21**, with **4** false positives.
+- Test recall (**71.62%**) is lower than validation recall (**86.49%**), while
+  test precision remains high (**92.98%**).
+- The test metrics use `best.predict(X_test)` with XGBoost's default decision
+  rule. The saved artifact contains the fitted model only.
+- Experiments 001–007 contain results from the earlier split; compare them
+  cautiously with this final three-way-split evaluation.
+
+## Final Artifact
+
+The fitted model is saved at `models/xgb_final_exp008.pkl`. Reload it with
+`joblib.load` to use the final estimator.
 
 
