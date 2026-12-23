@@ -264,4 +264,67 @@ precision decreased by **14.56 percentage points**. Reporting F2 is optional.
 2. Record its PR AUC, ROC AUC, precision, recall, F1, and confusion matrix to
    compare it with the logistic-regression experiments.
 
+# Experiment 005 — Class-Weighted Random Forest
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-23 |
+| Status | Completed |
+| Owner | Horace Lai |
+| Model | `RandomForestClassifier` |
+| Random seed | 67 |
+
+## Objective
+
+Test a class-weighted Random Forest on the same train/validation split and
+compare its fraud-detection performance with the logistic regression models.
+
+## Hypothesis
+
+Using balanced class weights with a Random Forest will identify fraud patterns
+and improve the precision-recall trade-off.
+
+## Setup
+
+- **Preprocessing:** None
+- **Model:** `RandomForestClassifier(n_estimators=100, class_weight="balanced", random_state=67, n_jobs=-1)`
+- **Prediction rule:** `rf.predict(X_val)` default class prediction
+- **Primary metric:** Precision-recall AUC
+- **Secondary metrics:** ROC AUC, precision, recall, F1 score
+- **Data split:** Same stratified train/validation split as Experiments 001–004
+
+## Results
+
+| Metric | Score |
+|---|---:|
+| Precision-recall AUC | 0.8055 |
+| ROC AUC | 0.9218 |
+| Precision | 0.9155 |
+| Recall | 0.6633 |
+| F1 | 0.7692 |
+
+## Comparison with Earlier Experiments
+
+| Metric | Experiment 002 | Experiment 003 | Experiment 004 | Experiment 005 |
+|---|---:|---:|---:|---:|
+| Precision-recall AUC | 0.7010 | 0.6989 | 0.6716 | **0.8055** |
+| Precision | 0.0596 | 0.0707 | 0.6698 | **0.9155** |
+| Recall | **0.8673** | **0.8673** | 0.7245 | 0.6633 |
+| F1 | 0.1115 | 0.1308 | 0.6961 | **0.7692** |
+
+## Observations
+
+- PR AUC is the highest (0.8055), so the model performs well across
+  different score thresholds.
+- But Recall is 66.33%, lower than expected with balanced class weights. It is
+  below experiments with LR.
+- Precision is high at 91.55%, meaning the model is better at not  
+  misclassifying legits as frauds, but we want Recall to be high.
+
+## Next Steps
+
+1. Train an XGBoost classifier using the same train/validation split.
+2. Record its PR AUC, ROC AUC, precision, recall, F1, and confusion matrix to
+   compare it with the Random Forest and logistic-regression models.
+
 
