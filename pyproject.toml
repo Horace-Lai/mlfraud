@@ -19,6 +19,7 @@ dependencies = [
     "black",
     "flake8",
     "isort",
+    "joblib",
     "loguru",
     "mkdocs",
     "pandas>=2.3.3",
