@@ -6,6 +6,17 @@
 
 Service for detecting card frauds using machine learning
 
+## Run the API with Docker
+
+Build and start the API from the project root:
+
+```sh
+docker build -t mlfraud .
+docker run --rm -p 8000:8000 mlfraud
+```
+
+The API is then available at `http://localhost:8000`.
+
 ## Project Organization
 
 ```

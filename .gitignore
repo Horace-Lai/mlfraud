@@ -1,6 +1,10 @@
 # Data
 /data/
 
+# Runtime database
+/prediction_database.db
+/prediction_database.db-*
+
 # Mac OS-specific storage files
 .DS_Store
 
